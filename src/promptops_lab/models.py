@@ -15,11 +15,6 @@ class PromptVersion(BaseModel):
     source: Literal["builtin", "saved"] = "builtin"
 
 
-class NewPromptRequest(BaseModel):
-    template: str
-    description: str = ""
-
-
 class EvaluationRequest(BaseModel):
     prompt_version: str
     # Optional -- when omitted, the stored template of prompt_version is

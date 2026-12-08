@@ -23,22 +23,13 @@ def test_lists_the_builtin_versions(client):
     assert {v["source"] for v in versions} == {"builtin"}
 
 
-def test_save_makes_the_next_version_and_never_overwrites(client):
-    first = client.post("/prompts", json={"template": TEMPLATE}).json()
-    second = client.post("/prompts", json={"template": TEMPLATE + "\n"}).json()
-    assert (first["version"], second["version"]) == ("v3", "v4")
-    assert client.get("/prompts/v3").json()["template"] == TEMPLATE
-
-
-def test_save_refuses_a_template_without_placeholders(client):
-    response = client.post("/prompts", json={"template": "Context: {context}"})
-    assert response.status_code == 422
-    assert "{question}" in response.json()["detail"]
+def test_the_store_is_read_only(client):
+    """New prompts are saved in the studio prompt store, not in the lab."""
+    assert client.post("/prompts", json={"template": TEMPLATE}).status_code == 405
 
 
 def test_diff_marks_added_and_removed_lines(client):
-    client.post("/prompts", json={"template": TEMPLATE})
-    diff = client.get("/diff", params={"base": "v1", "head": "v3"}).json()
+    diff = client.get("/diff", params={"base": "v1", "head": "v2"}).json()
     ops = {line["op"] for line in diff["lines"]}
     assert {"-", "+"} <= ops
     assert client.get("/diff", params={"base": "v1", "head": "v9"}).status_code == 404
