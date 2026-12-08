@@ -4,54 +4,34 @@ import mlflow
 from pathlib import Path
 from typing import Dict, Optional
 
-from deepeval.metrics import HallucinationMetric
-from deepeval.test_case import LLMTestCase
-from deepeval.models.base_model import DeepEvalBaseLLM
-
 # Importing from the shared platform SDK
 from llmops_common.eval.evaluator import LLMEvaluator
 from llmops_common.logging.mlflow_logger import MLflowLogger
 from llmops_common.client.factory import get_llm_client
-from llmops_common.stats.proportions import wilson_score_interval
+from llmops_common.stats.proportions import WilsonScore
 
 from promptops_lab.agents.support_agent import SupportAgent
+from promptops_lab.evaluation.hallucination import HallucinationJudge
 from promptops_lab.evaluation.latency import compute_latency_stats
 
-class CustomDeepEvalModel(DeepEvalBaseLLM):
-    def __init__(self, custom_client):
-        self.custom_client = custom_client
-
-    def load_model(self):
-        return self.custom_client
-
-    def generate(self, prompt: str) -> str:
-        return self.custom_client.generate(prompt=prompt)
-
-    async def a_generate(self, prompt: str) -> str:
-        return self.custom_client.generate(prompt=prompt)
-
-    def get_model_name(self):
-        return "llmops-common-local-model"
-
 class PromptEvaluatorPipeline:
-    def __init__(self, dataset_path: Path = None):
+    # Packaged with the module, so an installed lab (pip, container) has it.
+    DEFAULT_DATASET = Path(__file__).parent / "data" / "golden_dataset.json"
+
+    def __init__(self, dataset_path: Path = None, model: Optional[str] = None):
         if dataset_path is None:
-            self.dataset_path = Path(__file__).parent.parent.parent.parent / "datasets" / "golden" / "golden_dataset.json"
+            self.dataset_path = self.DEFAULT_DATASET
         else:
             self.dataset_path = Path(dataset_path)
             
         self.agent = SupportAgent()
+        # The model under test; None means the client's default model.
+        self.model = model
         
         llm_client = get_llm_client()
         self.llm_evaluator = LLMEvaluator(client=llm_client)
         self.mlflow_logger = MLflowLogger(experiment_name="promptops")
-        
-        deep_eval_model = CustomDeepEvalModel(custom_client=llm_client)
-        
-        self.hallucination_metric = HallucinationMetric(
-            threshold=0.5,
-            model=deep_eval_model
-        )
+        self.hallucination_judge = HallucinationJudge(client=llm_client)
 
     def load_dataset(self) -> list:
         if not self.dataset_path.exists():
@@ -83,13 +63,14 @@ class PromptEvaluatorPipeline:
                 context=context,
                 question=question,
                 custom_template=custom_template,
+                model=self.model,
             )
             for _ in range(n)
         ]
 
         baseline = responses[0]
         matches = sum(1 for response in responses if response == baseline)
-        ci = wilson_score_interval(matches, n)
+        ci = WilsonScore.interval(matches, n)
 
         return {
             "determinism_matches": matches,
@@ -105,6 +86,7 @@ class PromptEvaluatorPipeline:
         self.mlflow_logger.start_trace(run_name=f"eval_{prompt_version}")
         mlflow.log_param("prompt_version", prompt_version)
         mlflow.log_param("is_custom_prompt", custom_template is not None)
+        mlflow.log_param("model", self.model or "default")
         
         total_faithfulness = 0.0
         total_relevance = 0.0
@@ -121,6 +103,7 @@ class PromptEvaluatorPipeline:
                 context=context,
                 question=question,
                 custom_template=custom_template,
+                model=self.model,
             )
             latencies_seconds.append(time.perf_counter() - start)
 
@@ -134,13 +117,9 @@ class PromptEvaluatorPipeline:
                 response=response
             )
             
-            test_case = LLMTestCase(
-                input=question,
-                actual_output=response,
-                context=[context]
+            h_score = float(
+                self.hallucination_judge.hallucinates(context=context, response=response)
             )
-            self.hallucination_metric.measure(test_case)
-            h_score = self.hallucination_metric.score
             
             total_faithfulness += f_score
             total_relevance += r_score
@@ -159,6 +138,7 @@ class PromptEvaluatorPipeline:
             }, step=idx)
             
         num_cases = len(dataset)
+        hallucination_ci = WilsonScore.interval(round(total_hallucination), num_cases)
         latency_stats = compute_latency_stats(latencies_seconds)
         determinism = self._check_determinism(
             prompt_version,
@@ -170,7 +150,10 @@ class PromptEvaluatorPipeline:
         avg_metrics = {
             "avg_faithfulness": total_faithfulness / num_cases,
             "avg_relevance": total_relevance / num_cases,
+            # Share of answers with an unsupported fact (yes/no judge).
             "avg_hallucination": total_hallucination / num_cases,
+            "hallucination_ci_lower": hallucination_ci.lower,
+            "hallucination_ci_upper": hallucination_ci.upper,
             "latency_p50_seconds": latency_stats.p50,
             "latency_p95_seconds": latency_stats.p95,
             "latency_p99_seconds": latency_stats.p99,
@@ -184,7 +167,10 @@ class PromptEvaluatorPipeline:
             "response": response
         }
 
-        mlflow.log_metrics(avg_metrics)
+        # MLflow metrics are numbers; context and response are text.
+        mlflow.log_metrics(
+            {name: value for name, value in avg_metrics.items() if isinstance(value, (int, float))}
+        )
         self.mlflow_logger.end_trace()
         
         return avg_metrics
