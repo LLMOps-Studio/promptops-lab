@@ -1,7 +1,8 @@
-"""Prompt versions: built-in ones in the package, saved ones on disk.
+"""Prompt versions of the lab: the built-in seeds in the package, and the
+versions saved on disk before the studio prompt store existed.
 
-A saved version never changes. An edit makes a new version with the next
-number, so a test result always refers to one fixed template.
+The store is read-only. New prompts are saved in llmops-studio
+(``/api/v1/prompts``); the lab evaluates their text as a custom template.
 """
 
 import os
@@ -11,7 +12,7 @@ from typing import ClassVar
 
 import yaml
 
-from promptops_lab.errors import InvalidTemplateError, PromptNotFoundError
+from promptops_lab.errors import PromptNotFoundError
 from promptops_lab.models import PromptVersion
 
 
@@ -47,33 +48,6 @@ class PromptStore:
             if path.is_file():
                 return self._read(path, source)
         raise PromptNotFoundError(f"No prompt template found for version '{version}'.")
-
-    def save(self, template: str, description: str = "") -> PromptVersion:
-        missing = [
-            name for name in self.REQUIRED_VARIABLES if "{" + name + "}" not in template
-        ]
-        if missing:
-            raise InvalidTemplateError(
-                f"The template has no {{{missing[0]}}} placeholder."
-            )
-        number = (
-            max((self._number(item.version) for item in self.versions()), default=0) + 1
-        )
-        version = f"v{number}"
-        path = self.saved_dir / version / self.FILE_NAME
-        path.parent.mkdir(parents=True, exist_ok=False)
-        prompt = PromptVersion(
-            version=version,
-            name=f"support_agent_{version}",
-            description=description,
-            template=template,
-            source="saved",
-        )
-        content = prompt.model_dump(
-            include={"name", "description", "input_variables", "template"}
-        )
-        path.write_text(yaml.safe_dump(content, sort_keys=False), encoding="utf-8")
-        return prompt
 
     def _files(self, directory: Path) -> list[Path]:
         if not directory.is_dir():

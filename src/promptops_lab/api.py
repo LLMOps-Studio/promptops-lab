@@ -9,13 +9,12 @@ from llmops_common.config.settings import settings
 from llmops_common.observability.instrumentation import instrument_app
 
 from promptops_lab.agents.support_agent import SupportAgent
-from promptops_lab.errors import InvalidTemplateError, PromptNotFoundError
+from promptops_lab.errors import PromptNotFoundError
 from promptops_lab.evaluation.evaluator_pipeline import PromptEvaluatorPipeline
 from promptops_lab.evaluation.leaderboard import Leaderboard
 from promptops_lab.models import (
     EvaluationRequest,
     LeaderboardRow,
-    NewPromptRequest,
     PromptDiff,
     PromptVersion,
     RunRequest,
@@ -66,15 +65,6 @@ def get_prompt_template(version: str) -> PromptVersion:
         return store.get(version)
     except PromptNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
-
-
-@app.post("/prompts", status_code=201, summary="Save a template as a new version")
-def save_prompt(request: NewPromptRequest) -> PromptVersion:
-    """A saved version never changes; each save makes the next version."""
-    try:
-        return store.save(request.template, request.description)
-    except InvalidTemplateError as e:
-        raise HTTPException(status_code=422, detail=str(e))
 
 
 @app.post("/run", summary="Run one prompt once or several times")
