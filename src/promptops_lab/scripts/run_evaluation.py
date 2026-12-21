@@ -1,5 +1,7 @@
 import argparse
+
 from promptops_lab.evaluation.evaluator_pipeline import PromptEvaluatorPipeline
+
 
 def main():
     parser = argparse.ArgumentParser(description="Run batch evaluation for a specific prompt version.")

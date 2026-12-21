@@ -3,13 +3,13 @@
 deepeval's HallucinationMetric needs strict JSON from the judge; small local
 models (e.g. llama3.2:3b) often cannot give it, and the whole evaluation
 failed. A one-word verdict works with them, and a share of yes/no answers
-gets a Wilson interval like every other rate in LLMOps Studio.
+gets a Wilson interval like every other rate in Evenbeam.
 """
 
 import re
 from typing import ClassVar
 
-from llmops_common.client.base import BaseLLMClient
+from evenbeam_sdk.client.base import BaseLLMClient
 
 
 class HallucinationJudge:

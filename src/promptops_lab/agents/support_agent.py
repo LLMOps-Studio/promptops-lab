@@ -1,13 +1,15 @@
 from pathlib import Path
-from typing import Dict, Any, Optional
-from llmops_common.client.factory import get_llm_client
+from typing import Any, Dict, Optional
+
+from evenbeam_sdk.client.factory import get_llm_client
 
 from promptops_lab.prompts.store import PromptStore
+
 
 class SupportAgent:
     """
     SupportAgent manages loading prompt templates from specific versions (v1, v2, etc.)
-    and invoking the underlying LLM provider from llmops-common.
+    and invoking the underlying LLM provider from evenbeam-sdk.
     """
     def __init__(self, prompts_dir: Path = None, store: Optional[PromptStore] = None):
         self.store = store or PromptStore(builtin_dir=prompts_dir)
@@ -29,7 +31,7 @@ class SupportAgent:
     ) -> str:
         """
         Loads the specified prompt version, binds variables, and executes inference
-        using the shared llmops-common LLM client.
+        using the shared evenbeam-sdk LLM client.
 
         If custom_template is provided, it's used directly instead of loading
         version/support_agent.yaml from disk -- this is what lets the UI try

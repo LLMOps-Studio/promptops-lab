@@ -3,10 +3,10 @@ import statistics
 import time
 from typing import Any
 
+from evenbeam_sdk.config.settings import settings
+from evenbeam_sdk.observability.instrumentation import instrument_app
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from llmops_common.config.settings import settings
-from llmops_common.observability.instrumentation import instrument_app
 
 from promptops_lab.agents.support_agent import SupportAgent
 from promptops_lab.errors import PromptNotFoundError
@@ -25,7 +25,7 @@ from promptops_lab.prompts.store import PromptStore
 
 app = FastAPI(
     title="PromptOps Lab API",
-    description="LLMOps laboratory for prompt versioning and evaluation.",
+    description="Evenbeam laboratory for prompt versioning and evaluation.",
     version="0.1.0",
 )
 instrument_app(app)
