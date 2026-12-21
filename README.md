@@ -66,3 +66,7 @@ uvicorn promptops_lab.api:app --reload --port 8003
 ```
 
 Or via the full stack (`docker compose up --build` from `evenbeam-platform`), and interact through the **PromptOps Lab** tab in the [Studio UI](../evenbeam-ui).
+
+## License
+
+Evenbeam is licensed under the Apache License 2.0. Versions released before 2026-12-21 were published under the MIT License. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
