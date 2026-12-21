@@ -1,4 +1,15 @@
-# 🧪 PromptOps Lab
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/evenbeam/evenbeam/main/docs/brand/evenbeam-logo-dark.svg">
+    <img alt="Evenbeam" src="https://raw.githubusercontent.com/evenbeam/evenbeam/main/docs/brand/evenbeam-logo.svg" height="72">
+  </picture>
+</p>
+
+# evenbeam-prompts
+
+> Part of **[Evenbeam](https://github.com/evenbeam/evenbeam)**: open-source platform to build, evaluate and safely ship LLM agents.
+
+_Formerly promptops-lab._
 
 ![Status](https://img.shields.io/badge/Status-Active-success)
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
@@ -38,7 +49,7 @@ Each dataset item is scored individually and logged to MLflow as a step within a
 
 ## Extension Points
 
-- **LLM Provider**: switch from local Ollama to a cloud endpoint via `llmops_common.client.factory.get_llm_client` (`BaseLLMClient` contract).
+- **LLM Provider**: switch from local Ollama to a cloud endpoint via `evenbeam_sdk.client.factory.get_llm_client` (`BaseLLMClient` contract).
 - **New prompt versions**: add a new version string + corresponding prompt template to the agent; `PromptEvaluatorPipeline.evaluate_version()` is version-agnostic.
 - **New evaluation dataset**: swap `load_dataset()`'s source file for a domain-specific set of `{context, question}` pairs.
 
@@ -46,12 +57,12 @@ Each dataset item is scored individually and logged to MLflow as a step within a
 
 ```bash
 # via the shared platform infra
-cd ../../LLMOpsPlatform/llmops-platform && docker compose up -d ollama mlflow
+cd ../evenbeam-platform && docker compose up -d ollama mlflow
 
-cd ../../PromptOpsLab/promptops-lab
+cd ../evenbeam-prompts
 python -m venv .venv && source .venv/bin/activate  # .venv\Scripts\activate on Windows
 pip install -e .
 uvicorn promptops_lab.api:app --reload --port 8003
 ```
 
-Or via the full stack (`docker compose up --build` from `LLMOpsPlatform/llmops-platform`), and interact through the **PromptOps Lab** tab in the [Studio UI](../../LLMOpsUI).
+Or via the full stack (`docker compose up --build` from `evenbeam-platform`), and interact through the **PromptOps Lab** tab in the [Studio UI](../evenbeam-ui).

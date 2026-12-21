@@ -1,8 +1,11 @@
 import json
-import pytest
 from pathlib import Path
 from unittest.mock import patch
+
+import pytest
+
 from promptops_lab.evaluation.evaluator_pipeline import PromptEvaluatorPipeline
+
 
 @pytest.fixture
 def mock_responses():

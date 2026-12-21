@@ -1,7 +1,7 @@
 [project]
-name = "promptops-lab"
+name = "evenbeam-prompts"
 version = "0.1.0"
-description = "LLMOps laboratory for prompt versioning and evaluation."
+description = "Evenbeam laboratory for prompt versioning and evaluation."
 requires-python = ">=3.11"
 authors = [
   { name = "Muhammet Ali Varlik", email = "iletisim.muhammetalivarlik@gmail.com" }
@@ -19,7 +19,7 @@ dependencies = [
   "tqdm",
   "pyarrow",
   "jinja2>=3.1.3",
-  "llmops-common"
+  "evenbeam-sdk"
 ]
 
 [project.optional-dependencies]

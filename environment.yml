@@ -1,4 +1,4 @@
-name: promptops-lab
+name: evenbeam-prompts
 
 channels:
   - conda-forge

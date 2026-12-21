@@ -1,18 +1,20 @@
 import json
 import time
-import mlflow
 from pathlib import Path
 from typing import Dict, Optional
 
+import mlflow
+from evenbeam_sdk.client.factory import get_llm_client
+
 # Importing from the shared platform SDK
-from llmops_common.eval.evaluator import LLMEvaluator
-from llmops_common.logging.mlflow_logger import MLflowLogger
-from llmops_common.client.factory import get_llm_client
-from llmops_common.stats.proportions import WilsonScore
+from evenbeam_sdk.eval.evaluator import LLMEvaluator
+from evenbeam_sdk.logging.mlflow_logger import MLflowLogger
+from evenbeam_sdk.stats.proportions import WilsonScore
 
 from promptops_lab.agents.support_agent import SupportAgent
 from promptops_lab.evaluation.hallucination import HallucinationJudge
 from promptops_lab.evaluation.latency import compute_latency_stats
+
 
 class PromptEvaluatorPipeline:
     # Packaged with the module, so an installed lab (pip, container) has it.

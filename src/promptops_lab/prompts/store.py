@@ -1,7 +1,7 @@
 """Prompt versions of the lab: the built-in seeds in the package, and the
 versions saved on disk before the studio prompt store existed.
 
-The store is read-only. New prompts are saved in llmops-studio
+The store is read-only. New prompts are saved in evenbeam
 (``/api/v1/prompts``); the lab evaluates their text as a custom template.
 """
 
