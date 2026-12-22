@@ -26,7 +26,7 @@ from promptops_lab.prompts.store import PromptStore
 app = FastAPI(
     title="PromptOps Lab API",
     description="Evenbeam laboratory for prompt versioning and evaluation.",
-    version="0.1.0",
+    version="1.0.0",
 )
 instrument_app(app)
 
