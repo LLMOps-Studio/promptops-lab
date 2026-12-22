@@ -11,61 +11,44 @@
 
 _Formerly LLMOps Studio._
 
-![Status](https://img.shields.io/badge/Status-Active-success)
-![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
-![Stack](https://img.shields.io/badge/Stack-DeepEval_%7C_MLflow_%7C_Ollama-purple)
+**Compares prompt versions on one model: a sandbox, a line diff, an evaluation on a golden set and a leaderboard.**
 
-> Standalone laboratory for A/B regression-testing prompt versions against a local LLM.
+> This README uses ASD-STE100 Simplified Technical English.
 
-## Problem & Goal
+## API
 
-Prompt changes are easy to make and easy to silently regress — a rewording meant to fix one failure case can quietly hurt faithfulness or relevance on others. PromptOps Lab turns "does this new prompt actually help?" into a repeatable, scored comparison instead of a gut check: run a fixed evaluation dataset against a named prompt version, get faithfulness/relevance/hallucination scores back, and compare versions over time via MLflow.
+| Method and path | Function |
+|---|---|
+| `GET /prompts`, `GET /prompts/{version}` | The prompt versions (built-in `v1` zero-shot and `v2` few-shot) and the template of one version. |
+| `POST /run` | The sandbox: a version or an unsaved template on one context and question. `repeats` > 1 shows how many outputs are the same (determinism). |
+| `GET /diff?base=&head=` | Line diff of two versions. |
+| `POST /evaluate` | Runs the golden set with one version and one model. Gives faithfulness, relevance and hallucination scores. The result goes to MLflow (one step for each item) and to the leaderboard. |
+| `GET /leaderboard` | The latest evaluation of each version and model. |
+| `GET /health` | Liveness. |
 
-## Architecture
+The scores come from an LLM judge (`evenbeam-sdk`) and DeepEval. They depend on the model and the dataset: compare two versions on the same model, not a number from this README.
 
-```mermaid
-flowchart LR
-    Req["POST /evaluate<br/>{prompt_version}"] --> Pipeline["PromptEvaluatorPipeline<br/>.evaluate_version()"]
-    Pipeline --> Dataset[("evaluation dataset<br/>context + question pairs")]
-    Pipeline --> Agent["prompt-versioned agent<br/>(v1 zero-shot / v2 few-shot)"]
-    Agent --> LLM[("Ollama")]
-    Pipeline --> Eval["LLMEvaluator<br/>faithfulness + relevance"]
-    Pipeline --> Hallucination["DeepEval<br/>HallucinationMetric"]
-    Pipeline --> Result["avg_metrics<br/>(+ context/response contract fields)"]
-    Result -.->|log_metrics per step| MLflow[("📈 MLflow")]
-```
+## In Evenbeam
 
-Each dataset item is scored individually and logged to MLflow as a step within a single run (`eval_{prompt_version}`), so you can see per-item variance, not just the aggregate.
+The Prompt page of evenbeam-ui has the sandbox, the diff and the leaderboard. The Workflow Studio nodes are `prompt_run` and `prompt_evaluate`.
 
-## Concrete Metrics (example run, `phi3:latest`)
-
-| Metric | v1 (zero-shot) | v2 (few-shot) |
-|---|---|---|
-| Avg. Faithfulness | reported per run via `/evaluate` | reported per run via `/evaluate` |
-| Avg. Relevance | reported per run via `/evaluate` | reported per run via `/evaluate` |
-| Avg. Hallucination | reported per run via `/evaluate` | reported per run via `/evaluate` |
-
-> Numbers are dataset- and model-dependent by design — run `/evaluate` for both versions and diff the MLflow runs rather than trusting static numbers in a README.
-
-## Extension Points
-
-- **LLM Provider**: switch from local Ollama to a cloud endpoint via `evenbeam_sdk.client.factory.get_llm_client` (`BaseLLMClient` contract).
-- **New prompt versions**: add a new version string + corresponding prompt template to the agent; `PromptEvaluatorPipeline.evaluate_version()` is version-agnostic.
-- **New evaluation dataset**: swap `load_dataset()`'s source file for a domain-specific set of `{context, question}` pairs.
-
-## Setup
+## Run alone
 
 ```bash
-# via the shared platform infra
-cd ../evenbeam-platform && docker compose up -d ollama mlflow
-
-cd ../evenbeam-prompts
-python -m venv .venv && source .venv/bin/activate  # .venv\Scripts\activate on Windows
-pip install -e .
+pip install -e ".[dev]"
+export OLLAMA_HOST=http://localhost:8080 LLM_API_KEY=<gateway key>
 uvicorn promptops_lab.api:app --reload --port 8003
 ```
 
-Or via the full stack (`docker compose up --build` from `evenbeam-platform`), and interact through the **PromptOps Lab** tab in the [Studio UI](../evenbeam-ui).
+All model calls go through [evenbeam-gateway](https://github.com/evenbeam/evenbeam-gateway). In the platform stack, the compose profile `lab-prompt` starts the lab (`make up STACK="core ollama lab-prompt"`). The API docs are at `http://localhost:8003/docs`.
+
+## Tests
+
+```bash
+pytest -q
+```
+
+The tests use fakes for the model and the stores. They need no GPU and no model server.
 
 ## License
 
